@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成語冒險島 Idiom Quest</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#FF9A9E',
+                        secondary: '#FECFEF',
+                        accent: '#FDFBFB',
+                        quizBlue: '#A1C4FD',
+                        quizYellow: '#F6D365'
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'wiggle': 'wiggle 1s ease-in-out infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            /* 明亮漸層背景 */
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 隱藏滾動條但保留功能 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #FF9A9E; border-radius: 10px; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 4px solid white;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .btn-3d {
+            transition: all 0.1s;
+            border-bottom-width: 6px;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        /* 爆星動畫粒子 */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            z-index: 50;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .shake-animation {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* 題目大圖片佔位符 */
+        .img-placeholder {
+            background: repeating-linear-gradient(
+                45deg,
+                #f3f4f6,
+                #f3f4f6 10px,
+                #e5e7eb 10px,
+                #e5e7eb 20px
+            );
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased font-sans flex items-center justify-center p-4">
+
+    <!-- 浮動背景裝飾 -->
+    <div class="fixed top-10 left-10 text-6xl opacity-30 animate-float"><i class="fa-solid fa-cloud"></i></div>
+    <div class="fixed top-40 right-20 text-5xl opacity-40 animate-float" style="animation-delay: 2s;"><i class="fa-solid fa-cloud"></i></div>
+    <div class="fixed bottom-20 left-1/4 text-6xl opacity-20 animate-float" style="animation-delay: 1s;"><i class="fa-solid fa-star"></i></div>
+
+    <!-- 主應用容器 -->
+    <div id="app" class="w-full max-w-3xl relative z-10">
+
+        <!-- ================= [1] 登入畫面 ================= -->
+        <div id="view-login" class="glass-card rounded-3xl p-8 md:p-12 text-center transform transition-all duration-500">
+            <h1 class="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-orange-400 mb-4 animate-bounce-slow">
+                成語冒險島 🏝️
+            </h1>
+            <p class="text-xl text-gray-600 mb-8 font-bold">準備好展開學習大冒險了嗎？</p>
+            
+            <div class="space-y-5 max-w-sm mx-auto text-left">
+                <div>
+                    <label class="block text-lg font-bold text-gray-700 mb-2">姓名 👤</label>
+                    <input type="text" id="input-name" class="w-full text-2xl p-4 rounded-2xl border-4 border-blue-200 focus:border-blue-400 focus:outline-none transition" placeholder="輸入你的名字">
+                </div>
+                <button onclick="login()" class="w-full mt-6 bg-gradient-to-r from-green-400 to-blue-500 hover:from-green-500 hover:to-blue-600 text-white font-black text-2xl py-4 rounded-2xl btn-3d border-blue-700 shadow-xl flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-play"></i> 開始探險！
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= [2] 遊戲/練習畫面 ================= -->
+        <div id="view-quiz" class="hidden">
+            <!-- 頂部狀態列 -->
+            <div class="flex justify-between items-center bg-white/90 p-4 rounded-2xl shadow-md mb-6 border-2 border-white">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-100 p-2 rounded-xl text-blue-600 font-black text-xl">
+                        <i class="fa-solid fa-user"></i> <span id="display-name">王小明</span>
+                    </div>
+                    <div class="text-orange-500 font-black text-2xl hidden md:block" id="combo-display">
+                        🔥 0 Combo
+                    </div>
+                </div>
+                <div class="flex gap-4 text-xl font-bold">
+                    <div class="text-purple-600"><i class="fa-solid fa-clock"></i> <span id="timer">00:00</span></div>
+                    <div class="text-green-600"><i class="fa-solid fa-star"></i> <span id="score">0</span> 分</div>
+                </div>
+            </div>
+
+            <!-- XP 進度條 -->
+            <div class="w-full bg-gray-200 rounded-full h-6 mb-6 border-2 border-white shadow-inner relative overflow-hidden">
+                <div id="progress-bar" class="bg-gradient-to-r from-yellow-400 to-orange-500 h-6 rounded-full transition-all duration-500 w-0"></div>
+                <div class="absolute inset-0 flex justify-center items-center text-xs font-black text-gray-600 mix-blend-overlay">
+                    第 <span id="current-q-num">1</span> / <span id="total-q-num">20</span> 關
+                </div>
+            </div>
+
+            <!-- 題目主卡片 -->
+            <div class="glass-card rounded-3xl p-6 md:p-10 mb-6 relative overflow-hidden text-center">
+                
+                <!-- 題目類型標籤 -->
+                <div id="q-type-badge" class="absolute top-4 left-4 bg-pink-500 text-white text-sm font-black px-3 py-1 rounded-full shadow-md">
+                    看圖猜成語
+                </div>
+
+                <!-- 語音按鈕 -->
+                <button onclick="playTTS()" class="absolute top-4 right-4 bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl btn-3d border-blue-700 shadow-md hover:bg-blue-400">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+
+                <!-- 題目內容區 -->
+                <div class="my-8 flex flex-col items-center justify-center min-h-[200px]">
+                    <!-- 圖片佔位/顯示區 -->
+                    <div id="q-image" class="w-48 h-48 rounded-2xl shadow-lg mb-6 border-4 border-white object-cover hidden bg-white p-2 relative">
+                        <div id="q-image-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-50 rounded-xl">
+                            <i class="fa-solid fa-paintbrush fa-bounce text-3xl text-pink-400 mb-2"></i>
+                            <span class="text-sm font-bold text-gray-500">AI 繪圖中...</span>
+                        </div>
+                        <img id="q-image-src" src="" alt="成語圖片" class="w-full h-full object-contain rounded-xl hidden">
+                    </div>
+                    
+                    <!-- 題目文字 (成語/注音/填空) -->
+                    <div id="q-text" class="text-5xl md:text-6xl font-black text-gray-800 tracking-widest mb-2">
+                        畫蛇<span class="text-red-500 border-b-4 border-red-500 px-2">？</span>足
+                    </div>
+                    <div id="q-zhuyin" class="text-2xl text-blue-600 font-bold tracking-widest mt-2 bg-blue-100 px-4 py-1 rounded-full inline-block">
+                        ㄏㄨㄚˋ ㄕㄜˊ ㄊㄧㄢ ㄗㄨˊ
+                    </div>
+                </div>
+            </div>
+
+            <!-- 選項按鈕區 (Grid) -->
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 選項由 JS 生成 -->
+            </div>
+        </div>
+
+        <!-- ================= [3] 結果與結算畫面 ================= -->
+        <div id="view-result" class="hidden glass-card rounded-3xl p-10 text-center">
+            <h2 class="text-5xl font-black text-orange-500 mb-6">🎉 冒險完成！ 🎉</h2>
+            
+            <div class="grid grid-cols-2 gap-6 mb-8 text-2xl font-bold">
+                <div class="bg-blue-100 p-6 rounded-2xl border-4 border-blue-200">
+                    <div class="text-gray-500 text-lg mb-2">總得分</div>
+                    <div class="text-5xl text-blue-600" id="result-score">100</div>
+                </div>
+                <div class="bg-green-100 p-6 rounded-2xl border-4 border-green-200">
+                    <div class="text-gray-500 text-lg mb-2">正確題數</div>
+                    <div class="text-5xl text-green-600"><span id="result-correct">20</span>/20</div>
+                </div>
+                <div class="bg-purple-100 p-6 rounded-2xl border-4 border-purple-200 col-span-2">
+                    <div class="text-gray-500 text-lg mb-2">作答時間</div>
+                    <div class="text-4xl text-purple-600" id="result-time">02:30</div>
+                </div>
+            </div>
+
+            <div id="sync-status" class="text-lg font-bold text-gray-600 mb-6 bg-gray-100 p-3 rounded-xl inline-block">
+                <i class="fa-solid fa-spinner fa-spin text-blue-500"></i> 正在將成績傳送到雲端...
+            </div>
+
+            <button onclick="restartGame()" class="w-full bg-gradient-to-r from-pink-400 to-orange-400 hover:from-pink-500 hover:to-orange-500 text-white font-black text-3xl py-5 rounded-2xl btn-3d border-orange-600 shadow-xl">
+                <i class="fa-solid fa-rotate-right"></i> 再玩一次！
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ================= 互動回饋覆蓋層 (Modal) ================= -->
+    <!-- 答錯時顯示故事 -->
+    <div id="modal-wrong" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl p-8 max-w-lg w-full text-center shadow-2xl transform scale-90 transition-transform duration-300" id="modal-wrong-content">
+            <div class="text-6xl mb-4 animate-bounce">😢</div>
+            <h3 class="text-4xl font-black text-red-500 mb-2">哎呀，差一點！</h3>
+            <p class="text-2xl font-bold text-gray-700 mb-4">正確答案是：<span id="correct-answer-text" class="text-green-600 text-3xl"></span></p>
+            
+            <div class="bg-yellow-50 rounded-2xl p-6 text-left border-2 border-yellow-200 mb-6">
+                <h4 class="text-xl font-black text-orange-600 mb-2"><i class="fa-solid fa-book-open"></i> 成語小故事 / 解釋</h4>
+                <p id="story-text" class="text-lg text-gray-700 leading-relaxed font-bold"></p>
+            </div>
+
+            <button onclick="closeWrongModal()" class="w-full bg-blue-500 text-white text-2xl font-black py-4 rounded-2xl btn-3d border-blue-700 hover:bg-blue-600">
+                記住了！繼續挑戰 <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 設定與題庫資料 (Mock Data)
+        // ==========================================
+        
+        // ⚠️ 老師請注意：若有 Google Apps Script (Web App) URL，請貼在這裡
+        // Google Sheet 記錄成績的 API
+        const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwYOUR_APP_SCRIPT_URL_HERE/exec"; 
+        
+        // Google Sheet 題庫來源 (如果您有做成 API)
+        // 若無，系統會自動使用下方的內建題庫
+        const GOOGLE_SHEET_DATA_URL = ""; 
+
+        // 內建題庫 (高品質小學生必備成語)
+        const builtInIdioms = [
+            { idiom: "畫蛇添足", zhuyin: "ㄏㄨㄚˋ ㄕㄜˊ ㄊㄧㄢ ㄗㄨˊ", meaning: "比喻多此一舉，不但無益，反而有害。", story: "古代有幾個人比賽畫蛇，先畫好的人看別人還沒畫完，就給自己的蛇畫上腳，結果反而輸了比賽。" },
+            { idiom: "守株待兔", zhuyin: "ㄕㄡˇ ㄓㄨ ㄉㄞˋ ㄊㄨˋ", meaning: "比喻妄想不勞而獲，或死守狹隘的經驗。", story: "一個農夫偶然撿到一隻撞死在樹樁上的兔子，從此他就不種田了，天天守在樹樁旁等兔子撞死。" },
+            { idiom: "拔苗助長", zhuyin: "ㄅㄚˊ ㄇㄧㄠˊ ㄓㄨˋ ㄓㄤˇ", meaning: "比喻為了求快而違反事物發展規律，反而造成損害。", story: "農夫嫌田裡的禾苗長得太慢，就把每一棵禾苗都往上拔高一點，結果隔天禾苗全都枯死了。" },
+            { idiom: "井底之蛙", zhuyin: "ㄐㄧㄥˇ ㄉㄧˇ ㄓ ㄨㄚ", meaning: "比喻見識淺薄的人。", story: "住在廢井裡的青蛙，以為天空就只有井口那麼大，不知道外面的世界有多廣闊。" },
+            { idiom: "對牛彈琴", zhuyin: "ㄉㄨㄟˋ ㄋㄧㄡˊ ㄊㄢˊ ㄑㄧㄣˊ", meaning: "比喻對不懂道理的人講道理，白費口舌。", story: "古時候有個音樂家對著一頭正在吃草的牛彈奏高雅的古琴，但牛根本聽不懂，只顧著吃草。" },
+            { idiom: "狐假虎威", zhuyin: "ㄏㄨˊ ㄐㄧㄚˇ ㄏㄨˇ ㄨㄟ", meaning: "比喻藉著有權勢者的威風來欺壓別人。", story: "狐狸被老虎抓住時，騙老虎說自己是百獸之王。老虎跟在狐狸後面走，百獸看到老虎都嚇跑了，老虎以為大家是怕狐狸。" },
+            { idiom: "亡羊補牢", zhuyin: "ㄨㄤˊ ㄧㄤˊ ㄅㄨˇ ㄌㄠˊ", meaning: "比喻犯錯後及時更正，尚能補救。", story: "牧羊人的羊圈破了個洞，羊被狼叼走。他趕快把洞補好，之後羊就沒有再減少了。" },
+            { idiom: "掩耳盜鈴", zhuyin: "ㄧㄢˇ ㄦˇ ㄉㄠˋ ㄌㄧㄥˊ", meaning: "比喻自欺欺人。", story: "小偷想偷一口大鐘（鈴），怕搬動時發出聲音被別人聽見，於是把自己耳朵塞住去偷。" },
+            { idiom: "盲人摸象", zhuyin: "ㄇㄤˊ ㄖㄣˊ ㄇㄛ ㄒㄧㄤˋ", meaning: "比喻以偏概全，不能了解事物的全貌。", story: "幾個瞎子摸大象，摸到腿的說大象像柱子，摸到耳朵的說大象像扇子，每個人都只了解一部分。" },
+            { idiom: "自相矛盾", zhuyin: "ㄗˋ ㄒㄧㄤ ㄇㄠˊ ㄉㄨㄣˋ", meaning: "比喻言語或行為前後不一致。", story: "一個賣武器的人說他的矛能刺穿所有的盾，又說他的盾堅固到沒有任何矛能刺穿。別人問他：「用你的矛刺你的盾會怎樣？」他頓時啞口無言。" },
+            { idiom: "杯弓蛇影", zhuyin: "ㄅㄟ ㄍㄨㄥ ㄕㄜˊ ㄧㄥˇ", meaning: "比喻因為無中生有的疑慮而驚慌害怕。", story: "有人請客吃飯，牆上掛著的弓倒映在酒杯裡，客人以為是小蛇，喝下去後嚇得生了病。" },
+            { idiom: "破釜沉舟", zhuyin: "ㄆㄛˋ ㄈㄨˇ ㄔㄣˊ ㄓㄡ", meaning: "比喻下定決心，不顧一切幹到底。", story: "項羽帶兵打仗渡過河後，下令把船鑿沉、煮飯的鍋子砸破，表示絕對不後退的決心，最後果然打勝仗。" },
+            { idiom: "畫龍點睛", zhuyin: "ㄏㄨㄚˋ ㄌㄨㄥˊ ㄉㄧㄢˇ ㄐㄧㄥ", meaning: "比喻繪畫或寫作時，在關鍵處加上一筆，使內容更加生動有力。", story: "畫家張僧繇在牆上畫了四條沒有眼睛的龍。他說點上眼睛龍就會飛走，大家不信。他點了兩條龍的眼睛，雷電交加，那兩條龍真的飛上天了。" },
+            { idiom: "指鹿為馬", zhuyin: "ㄓˇ ㄌㄨˋ ㄨㄟˊ ㄇㄚˇ", meaning: "比喻故意顛倒是非，混淆黑白。", story: "趙高為了測試群臣是否順從他，牽了一隻鹿到朝廷上，硬說那是一匹馬。不敢得罪趙高的大臣都附和說是馬。" },
+            { idiom: "如魚得水", zhuyin: "ㄖㄨˊ ㄩˊ ㄉㄜˊ ㄕㄨㄟˇ", meaning: "比喻得到和自己契合的人，或進入適合自己發展的環境。", story: "劉備得到諸葛亮的輔佐後，非常高興，說自己得到諸葛亮，就像魚兒得到了水一樣。" },
+            { idiom: "望梅止渴", zhuyin: "ㄨㄤˋ ㄇㄟˊ ㄓˇ ㄎㄜˇ", meaning: "比喻用空想來安慰自己。", story: "曹操帶兵行軍時找不到水喝，士兵都很渴。曹操就騙他們說前面有一大片梅林，梅子很酸。士兵聽了嘴裡流出口水，就不覺得渴了。" },
+            { idiom: "鷸蚌相爭", zhuyin: "ㄩˋ ㄅㄤˋ ㄒㄧㄤ ㄓㄥ", meaning: "比喻雙方相持不下，結果兩敗俱傷，讓第三者得利。", story: "鷸鳥啄住蚌的肉，蚌夾住鷸鳥的嘴，雙方都不肯放開。最後被經過的漁夫把牠們兩個一起抓走了。" },
+            { idiom: "草木皆兵", zhuyin: "ㄘㄠˇ ㄇㄨˋ ㄐㄧㄝ ㄅㄧㄥ", meaning: "比喻極度驚恐，疑神疑鬼。", story: "苻堅打敗仗逃跑時，非常害怕，看到山上隨風搖動的草木，都以為是追擊的敵兵。" },
+            { idiom: "刻舟求劍", zhuyin: "ㄎㄜˋ ㄓㄡ ㄑㄧㄡˊ ㄐㄧㄢˋ", meaning: "比喻拘泥固執，不知變通。", story: "楚國人搭船時劍掉進水裡，他在船邊刻了個記號，說：「這是我的劍掉下去的地方。」等船停了，他才從刻記號的地方跳下水找劍，當然找不到。" },
+            { idiom: "一鳴驚人", zhuyin: "ㄧ ㄇㄧㄥˊ ㄐㄧㄥ ㄖㄣˊ", meaning: "比喻平時沒有突出的表現，一下子做出驚人的成績。", story: "楚莊王三年不理朝政。有人用謎語問他：「有一隻鳥三年不飛不叫，是為什麼？」他回答：「這隻鳥不飛則已，一飛沖天；不鳴則已，一鳴驚人。」後來果然把國家治理得很好。" }
+        ];
+
+        // ==========================================
+        // 2. 應用程式狀態管理
+        // ==========================================
+        const apiKey = ""; // 系統會在執行時自動填入
+        let currentUser = { name: '', class: '', seat: '' };
+        let allIdioms = [];
+        let currentQuiz = [];
+        let currentQuestionIndex = 0;
+        
+        // 遊戲統計
+        let score = 0;
+        let combo = 0;
+        let correctAnswersCount = 0;
+        let timeElapsed = 0;
+        let timerInterval = null;
+        let questionStartTime = 0;
+        
+        // 題型設定
+        const QUESTION_TYPES = ['MEANING', 'IMAGE', 'FILL_BLANK'];
+
+        // 音效 Context
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        // ==========================================
+        // 3. 初始化與登入邏輯
+        // ==========================================
+        window.onload = () => {
+            // 嘗試載入本地存儲的玩家資料
+            const savedUser = localStorage.getItem('idiomQuestUser');
+            if (savedUser) {
+                const user = JSON.parse(savedUser);
+                if (user.name) document.getElementById('input-name').value = user.name;
+            }
+            // 準備音效 (等待使用者互動後啟用)
+            initAudio();
+        };
+
+        function login() {
+            const name = document.getElementById('input-name').value.trim();
+
+            if (!name) {
+                alert("請填寫姓名唷！");
+                return;
+            }
+
+            // 給予班級和座號預設值 "-"，避免破壞原本 Google Sheets 的欄位結構
+            currentUser = { name, class: "-", seat: "-" };
+            localStorage.setItem('idiomQuestUser', JSON.stringify(currentUser));
+            document.getElementById('display-name').textContent = name;
+
+            // 啟動音效
+            if(audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // 準備題目
+            prepareDataAndStart();
+        }
+
+        async function prepareDataAndStart() {
+            // 在此可加入 fetch Google Sheet 的邏輯
+            // 若失敗或無網址，使用備用題庫
+            allIdioms = [...builtInIdioms];
+            startQuiz();
+        }
+
+        // ==========================================
+        // 4. 遊戲核心邏輯
+        // ==========================================
+        function startQuiz() {
+            // 隱藏登入，顯示遊戲
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-result').classList.add('hidden');
+            document.getElementById('view-quiz').classList.remove('hidden');
+
+            // 隨機抽選20題 (如果題庫超過20題)
+            const shuffled = shuffleArray([...allIdioms]);
+            currentQuiz = shuffled.slice(0, 20);
+
+            // 重置狀態
+            currentQuestionIndex = 0;
+            score = 0;
+            combo = 0;
+            correctAnswersCount = 0;
+            timeElapsed = 0;
+            
+            updateScoreUI();
+            
+            // 啟動計時器
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeElapsed++;
+                const min = String(Math.floor(timeElapsed / 60)).padStart(2, '0');
+                const sec = String(timeElapsed % 60).padStart(2, '0');
+                document.getElementById('timer').textContent = `${min}:${sec}`;
+            }, 1000);
+
+            // 渲染第一題
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            questionStartTime = Date.now();
+            const qData = currentQuiz[currentQuestionIndex];
+            
+            // 更新進度條
+            document.getElementById('current-q-num').textContent = currentQuestionIndex + 1;
+            document.getElementById('total-q-num').textContent = currentQuiz.length;
+            const progressPercent = ((currentQuestionIndex) / currentQuiz.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            // 隨機決定題型
+            const type = QUESTION_TYPES[Math.floor(Math.random() * QUESTION_TYPES.length)];
+            
+            // UI 元素
+            const qTypeBadge = document.getElementById('q-type-badge');
+            const qText = document.getElementById('q-text');
+            const qZhuyin = document.getElementById('q-zhuyin');
+            const qImage = document.getElementById('q-image');
+            const qImageSrc = document.getElementById('q-image-src');
+            const optionsContainer = document.getElementById('options-container');
+
+            // 清空舊狀態
+            qImage.classList.add('hidden');
+            qZhuyin.classList.remove('hidden');
+            qText.innerHTML = '';
+            optionsContainer.innerHTML = '';
+
+            let options = [];
+            let correctOptionIndex = 0;
+
+            // 建立干擾選項 (從其他成語中隨機抽3個)
+            const distractors = allIdioms.filter(i => i.idiom !== qData.idiom);
+            const randomDistractors = shuffleArray(distractors).slice(0, 3);
+
+            if (type === 'MEANING') {
+                qTypeBadge.textContent = "看成語選解釋";
+                qTypeBadge.className = "absolute top-4 left-4 bg-purple-500 text-white text-sm font-black px-4 py-1 rounded-full shadow-md";
+                qText.textContent = qData.idiom;
+                qZhuyin.textContent = qData.zhuyin;
+                
+                options = [qData.meaning, ...randomDistractors.map(d => d.meaning)];
+            } 
+            else if (type === 'IMAGE') {
+                qTypeBadge.textContent = "看圖猜成語";
+                qTypeBadge.className = "absolute top-4 left-4 bg-pink-500 text-white text-sm font-black px-4 py-1 rounded-full shadow-md";
+                qImage.classList.remove('hidden');
+                
+                // 設定載入狀態
+                const imgLoading = document.getElementById('q-image-loading');
+                const imgSrc = document.getElementById('q-image-src');
+                imgLoading.classList.remove('hidden');
+                imgSrc.classList.add('hidden');
+                imgSrc.src = '';
+                
+                // 呼叫 AI 繪圖
+                generateImageForIdiom(qData.idiom).then(url => {
+                    if (url) {
+                        imgSrc.src = url;
+                        imgSrc.onload = () => {
+                            imgLoading.classList.add('hidden');
+                            imgSrc.classList.remove('hidden');
+                        };
+                    } else {
+                        imgLoading.innerHTML = `<span class="text-sm font-bold text-red-400">繪圖失敗😢</span>`;
+                    }
+                });
+                
+                qText.textContent = "這是什麼成語？";
+                qZhuyin.classList.add('hidden'); // 隱藏注音增加難度
+                
+                options = [qData.idiom, ...randomDistractors.map(d => d.idiom)];
+            }
+            else if (type === 'FILL_BLANK') {
+                qTypeBadge.textContent = "成語填空";
+                qTypeBadge.className = "absolute top-4 left-4 bg-blue-500 text-white text-sm font-black px-4 py-1 rounded-full shadow-md";
+                
+                // 隨機挖空一個字
+                const chars = qData.idiom.split('');
+                const blankIndex = Math.floor(Math.random() * chars.length);
+                const correctChar = chars[blankIndex];
+                chars[blankIndex] = `<span class="text-red-500 border-b-4 border-red-500 px-2 mx-1">？</span>`;
+                
+                qText.innerHTML = chars.join('');
+                qZhuyin.textContent = qData.zhuyin;
+
+                // 找干擾字 (簡單處理：隨機中文字)
+                const dummyChars = "天地玄黃宇宙洪荒日月盈昃辰宿列張金木水火土甲乙丙丁東西南北風".split('');
+                const randomChars = shuffleArray(dummyChars).slice(0, 3);
+                options = [correctChar, ...randomChars];
+            }
+
+            // 打亂選項並找出正確答案的新位置
+            const correctAnswer = options[0];
+            const shuffledOptions = shuffleArray(options);
+            correctOptionIndex = shuffledOptions.indexOf(correctAnswer);
+
+            // 渲染選項按鈕
+            shuffledOptions.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white hover:bg-yellow-50 text-gray-800 text-xl md:text-2xl font-black py-4 px-6 rounded-2xl border-4 border-gray-200 hover:border-orange-400 transition-all btn-3d shadow-sm w-full text-left flex items-center";
+                
+                // 選項標記 A, B, C, D
+                const labels = ['A', 'B', 'C', 'D'];
+                btn.innerHTML = `<span class="bg-gray-100 text-gray-400 w-8 h-8 rounded-full inline-flex items-center justify-center mr-4 text-lg border-2">${labels[index]}</span> <span>${opt}</span>`;
+                
+                btn.onclick = () => checkAnswer(index === correctOptionIndex, qData);
+                optionsContainer.appendChild(btn);
+            });
+
+            // 進入動畫
+            document.querySelector('.glass-card').classList.remove('shake-animation');
+            void document.querySelector('.glass-card').offsetWidth; // trigger reflow
+        }
+
+        function checkAnswer(isCorrect, qData) {
+            const timeTaken = (Date.now() - questionStartTime) / 1000;
+            
+            if (isCorrect) {
+                // 答對邏輯
+                correctAnswersCount++;
+                combo++;
+                
+                // 快速答對有加分 (5秒內)
+                let baseScore = 10;
+                let timeBonus = timeTaken < 5 ? 5 : 0;
+                let comboBonus = combo > 2 ? (combo - 1) * 2 : 0; // Combo 加成
+                score += (baseScore + timeBonus + comboBonus);
+
+                playSound('correct');
+                showConfetti();
+                updateScoreUI();
+                
+                // 短暫延遲後下一題
+                setTimeout(() => nextQuestion(), 800);
+            } else {
+                // 答錯邏輯
+                combo = 0; // 斷 Combo
+                updateScoreUI();
+                playSound('wrong');
+                
+                // 震動卡片
+                document.querySelector('.glass-card').classList.add('shake-animation');
+                
+                // 顯示錯誤與故事 Modal
+                document.getElementById('correct-answer-text').textContent = qData.idiom;
+                document.getElementById('story-text').textContent = qData.story;
+                
+                const modal = document.getElementById('modal-wrong');
+                const modalContent = document.getElementById('modal-wrong-content');
+                modal.classList.remove('hidden');
+                setTimeout(() => modalContent.classList.remove('scale-90'), 10);
+            }
+        }
+
+        function closeWrongModal() {
+            const modal = document.getElementById('modal-wrong');
+            const modalContent = document.getElementById('modal-wrong-content');
+            modalContent.classList.add('scale-90');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                nextQuestion();
+            }, 300);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= currentQuiz.length) {
+                endQuiz();
+            } else {
+                renderQuestion();
+            }
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score').textContent = score;
+            const comboEl = document.getElementById('combo-display');
+            if (combo > 1) {
+                comboEl.innerHTML = `🔥 <span class="animate-pulse">${combo} Combo!</span>`;
+                comboEl.classList.remove('hidden');
+                comboEl.classList.add('shake-animation');
+                setTimeout(() => comboEl.classList.remove('shake-animation'), 500);
+            } else {
+                comboEl.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 5. 結束與成績上傳 (GAS)
+        // ==========================================
+        function endQuiz() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('view-quiz').classList.add('hidden');
+            document.getElementById('view-result').classList.remove('hidden');
+
+            document.getElementById('result-score').textContent = score;
+            document.getElementById('result-correct').textContent = correctAnswersCount;
+            
+            const min = String(Math.floor(timeElapsed / 60)).padStart(2, '0');
+            const sec = String(timeElapsed % 60).padStart(2, '0');
+            document.getElementById('result-time').textContent = `${min}:${sec}`;
+
+            // 填滿進度條
+            document.getElementById('progress-bar').style.width = '100%';
+
+            // 發送資料到 Google Sheets
+            submitToGoogleSheet();
+        }
+
+        async function submitToGoogleSheet() {
+            const statusEl = document.getElementById('sync-status');
+            
+            // 檢查有沒有設定真實的 URL
+            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes('YOUR_APP_SCRIPT_URL_HERE')) {
+                statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-green-500"></i> 成績已記錄 (單機模式)`;
+                return;
+            }
+
+            statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-500"></i> 正在傳送到老師的成績單...`;
+
+            const payload = {
+                timestamp: new Date().toLocaleString(),
+                name: currentUser.name,
+                class: currentUser.class,
+                seat: currentUser.seat,
+                score: score,
+                correctCount: correctAnswersCount,
+                timeSpent: timeElapsed
+            };
+
+            try {
+                // 使用 POST 傳送 (no-cors 模式避免跨網域錯誤，但無法讀取回傳值)
+                // 建議 Google Apps Script 端使用 doPost(e)
+                const res = await fetch(GAS_WEBAPP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                statusEl.innerHTML = `<i class="fa-solid fa-cloud-arrow-up text-green-500"></i> 成績傳送成功！`;
+            } catch (err) {
+                console.error("傳送失敗", err);
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-500"></i> 傳送失敗，請檢查網路連線。`;
+            }
+        }
+
+        function restartGame() {
+            startQuiz();
+        }
+
+        // ==========================================
+        // 6. 工具功能 (音效、語音、特效、陣列洗牌)
+        // ==========================================
+
+        // 呼叫 Gemini Imagen API 動態生成成語圖片
+        async function generateImageForIdiom(idiom) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            const prompt = `A colorful, cute, cartoon-style illustration for kids. It visually represents the Chinese idiom "${idiom}". No text, letters, or words in the image. High quality, clear meaning.`;
+            
+            const payload = {
+                instances: { prompt: prompt },
+                parameters: { sampleCount: 1 }
+            };
+
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    
+                    const result = await response.json();
+                    if (result.predictions && result.predictions[0] && result.predictions[0].bytesBase64Encoded) {
+                        return `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    }
+                    throw new Error("Invalid response format");
+                } catch (error) {
+                    if (i === 4) return null; // 最後一次重試失敗
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+            return null;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 語音朗讀 (TTS)
+        function playTTS() {
+            const idiom = currentQuiz[currentQuestionIndex].idiom;
+            if ('speechSynthesis' in window) {
+                // 停止之前的朗讀
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(idiom);
+                utterance.lang = 'zh-TW';
+                utterance.rate = 0.8; // 放慢語速適合小學生
+                utterance.pitch = 1.2; // 稍微高音比較可愛
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 初始化 Web Audio API (需要使用者點擊才能啟用)
+        function initAudio() {
+            if(!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+        }
+
+        // 簡單音效合成器 (免外部檔案)
+        function playSound(type) {
+            if(!audioCtx) return;
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            
+            if (type === 'correct') {
+                // 叮！(C6 級別)
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.1);
+                
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.5, now + 0.02);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'wrong') {
+                // 叭 (低頻鋸齒波)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+                
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        // 爆星/彩帶動畫
+        function showConfetti() {
+            const colors = ['#FF9A9E', '#FECFEF', '#F6D365', '#A1C4FD', '#fff'];
+            for (let i = 0; i < 30; i++) {
+                createParticle(colors[Math.floor(Math.random() * colors.length)]);
+            }
+        }
+
+        function createParticle(color) {
+            const particle = document.createElement('div');
+            particle.classList.add('confetti');
+            particle.style.backgroundColor = color;
+            
+            // 隨機形狀 (圓形或方形)
+            if(Math.random() > 0.5) particle.style.borderRadius = '0';
+            
+            // 隨機位置 (螢幕上半部)
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.top = (Math.random() * 20 - 10) + 'vh';
+            
+            // 隨機大小
+            const size = Math.random() * 10 + 5;
+            particle.style.width = size + 'px';
+            particle.style.height = size + 'px';
+            
+            // 動畫時間
+            particle.style.animationDuration = (Math.random() * 1.5 + 1) + 's';
+            
+            document.body.appendChild(particle);
+            
+            // 清理
+            setTimeout(() => {
+                particle.remove();
+            }, 2500);
+        }
+
+    </script>
+</body>
+</html>
